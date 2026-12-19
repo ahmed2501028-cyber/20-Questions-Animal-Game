@@ -1,0 +1,18 @@
+# Build & compiler artifacts
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+*.user
+
+# Visual Studio generated folders
+.vs/
+x64/
+Win32/
+Debug/
+Release/
+
+# Runtime game data & local-only study notes
+animals.txt
+DISCUSSION_PREP.md
