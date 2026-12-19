@@ -1,5 +1,5 @@
 #include "AnimalTree.h"
-
+using namespace std;
 Node::Node(const std::string& text, Node* y, Node* n)
     : data(text), yes(y), no(n) {}
 
@@ -37,8 +37,8 @@ Node* buildDefaultTree() {
 
 // Expand the leaf into a question node with the old and new animals as children.
 void learnNewAnimal(Node* leaf,
-                    const std::string& newAnimal,
-                    const std::string& newQuestion,
+                    const string& newAnimal,
+                    const string& newQuestion,
                     bool answerForNewAnimal) {
     if (leaf == nullptr) return;
 
