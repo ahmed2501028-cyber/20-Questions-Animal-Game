@@ -1,0 +1,46 @@
+
+void saveTree(Node* node, ofstream& out) {
+    if (node == nullptr) return;
+    if (node->isLeaf()) {
+        out << "A:" << node->data << "\n";
+    }
+    else {
+        out << "Q:" << node->data << "\n";
+        saveTree(node->yes, out);
+        saveTree(node->no, out);
+    }
+}
+
+bool saveTreeToFile(Node* root, const string& fileName) {
+    ofstream out(fileName.c_str());
+    if (!out) return false;
+    saveTree(root, out);
+    return true;
+}
+
+enum GameState {
+    ASKING,          
+    GUESSING,        
+    LEARN_ANIMAL,    
+    LEARN_QUESTION,  
+    LEARN_ANSWER,    
+    GAME_OVER        
+};
+
+Node* root = nullptr;   
+Node* current = nullptr;   
+GameState state = ASKING;
+string    newAnimal;           
+string    newQuestion;   
+
+void startGame() {
+    current = root;
+    state = current->isLeaf() ? GUESSING : ASKING;
+    updateScreen();
+}
+
+void endGame(const string& message) {
+    state = GAME_OVER;
+    SetWindowTextA(hLabel, (message + "\n\nPress Restart to play again.").c_str());
+    updateScreen();
+}
