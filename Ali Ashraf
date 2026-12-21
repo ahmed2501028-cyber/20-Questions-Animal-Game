@@ -1,4 +1,3 @@
-
 void saveTree(Node* node, ofstream& out) {
     if (node == nullptr) return;
     if (node->isLeaf()) {
@@ -43,4 +42,86 @@ void endGame(const string& message) {
     state = GAME_OVER;
     SetWindowTextA(hLabel, (message + "\n\nPress Restart to play again.").c_str());
     updateScreen();
+}
+
+LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_CREATE: {
+            HINSTANCE hInst = ((LPCREATESTRUCT)lParam)->hInstance;
+
+            hLabel = CreateWindowA("STATIC", "", WS_CHILD | WS_VISIBLE | SS_CENTER,
+                20, 20, 440, 80, hwnd, (HMENU)(INT_PTR)ID_LABEL, hInst, NULL);
+            hYes = CreateWindowA("BUTTON", "Yes", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+                120, 120, 100, 35, hwnd, (HMENU)(INT_PTR)ID_YES, hInst, NULL);
+            hNo = CreateWindowA("BUTTON", "No", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+                260, 120, 100, 35, hwnd, (HMENU)(INT_PTR)ID_NO, hInst, NULL);
+            hEdit = CreateWindowA("EDIT", "", WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
+                40, 120, 300, 28, hwnd, (HMENU)(INT_PTR)ID_EDIT, hInst, NULL);
+            hSubmit = CreateWindowA("BUTTON", "Submit", WS_CHILD | BS_DEFPUSHBUTTON,
+                350, 120, 90, 28, hwnd, (HMENU)(INT_PTR)ID_SUBMIT, hInst, NULL);
+            hRestart = CreateWindowA("BUTTON", "Restart", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+                190, 190, 100, 35, hwnd, (HMENU)(INT_PTR)ID_RESTART, hInst, NULL);
+
+            HFONT font = (HFONT)GetStockObject(DEFAULT_GUI_FONT);
+            HWND controls[] = { hLabel, hYes, hNo, hEdit, hSubmit, hRestart };
+            for (HWND c : controls)
+                SendMessage(c, WM_SETFONT, (WPARAM)font, TRUE);
+           
+            root = loadTreeFromFile(SAVE_FILE);
+            if (root == nullptr) {
+                root = buildDefaultTree();
+                saveTreeToFile(root, SAVE_FILE);
+            }
+
+            startGame();
+            return 0;
+        }
+
+        case WM_COMMAND:
+            switch (LOWORD(wParam)) {
+                case ID_YES:     handleAnswer(true);  break;
+                case ID_NO:      handleAnswer(false); break;
+                case ID_SUBMIT:  handleSubmit();      break;
+                case ID_RESTART: startGame();         break;
+            }
+            return 0;
+
+        case WM_DESTROY:
+            saveTreeToFile(root, SAVE_FILE);
+            delete root;  // destructor frees the whole tree
+            root = nullptr;
+            PostQuitMessage(0);
+            return 0;
+    }
+    return DefWindowProcA(hwnd, msg, wParam, lParam);
+}
+
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow) {
+    const char CLASS_NAME[] = "AnimalGameWindow";
+
+    WNDCLASSA wc = {};
+    wc.lpfnWndProc = WndProc;
+    wc.hInstance = hInstance;
+    wc.lpszClassName = CLASS_NAME;
+    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    RegisterClassA(&wc);
+
+    HWND hwnd = CreateWindowA(CLASS_NAME, "20 Questions - Animal Game",
+        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+        CW_USEDEFAULT, CW_USEDEFAULT, 500, 290,
+        NULL, NULL, hInstance, NULL);
+    if (hwnd == NULL) return 0;
+
+    ShowWindow(hwnd, nCmdShow);
+    UpdateWindow(hwnd);
+
+    MSG msg;
+    while (GetMessage(&msg, NULL, 0, 0)) {
+        if (!IsDialogMessage(hwnd, &msg)) {
+            TranslateMessage(&msg);
+            DispatchMessage(&msg);
+        }
+    }
+    return 0;
 }
