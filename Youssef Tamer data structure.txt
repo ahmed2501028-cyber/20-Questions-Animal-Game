@@ -1,0 +1,108 @@
+//Youssef Tamer
+
+Node* loadTree(ifstream& in) {
+    string line;
+    if (!getline(in, line)) return nullptr;
+    if (!line.empty() && line.back() == '\r') line.pop_back();   // Windows line endings
+    if (line.size() < 3) return nullptr;
+ 
+    string type = line.substr(0, 2);
+    string text = line.substr(2);
+ 
+    if (type == "A:") {
+        return new Node(text);                // leaf: an animal
+    }
+    if (type == "Q:") {
+        Node* node = new Node(text);          // question: read both children
+        node->yes = loadTree(in);
+        node->no  = loadTree(in);
+        if (node->yes == nullptr || node->no == nullptr) {
+            delete node;                      // incomplete question -> invalid file
+            return nullptr;
+        }
+        return node;
+    }
+    return nullptr;                           // unknown line type
+}
+ 
+Node* loadTreeFromFile(const string& fileName) {
+    ifstream in(fileName.c_str());
+    if (!in) return nullptr;
+    return loadTree(in);
+}
+// Control IDs
+#define ID_LABEL    101
+#define ID_YES      102
+#define ID_NO       103
+#define ID_RESTART  104
+#define ID_EDIT     105
+#define ID_SUBMIT   106
+ 
+// Control handles
+HWND hLabel, hYes, hNo, hRestart, hEdit, hSubmit;
+
+// Inside WndProc -> WM_CREATE:
+    case WM_CREATE: {
+        HINSTANCE hInst = ((LPCREATESTRUCT)lParam)->hInstance;
+ 
+        hLabel   = CreateWindowA("STATIC", "", WS_CHILD | WS_VISIBLE | SS_CENTER,
+                                 20, 20, 440, 80, hwnd, (HMENU)(INT_PTR)ID_LABEL, hInst, NULL);
+        hYes     = CreateWindowA("BUTTON", "Yes", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+                                 120, 120, 100, 35, hwnd, (HMENU)(INT_PTR)ID_YES, hInst, NULL);
+        hNo      = CreateWindowA("BUTTON", "No", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+                                 260, 120, 100, 35, hwnd, (HMENU)(INT_PTR)ID_NO, hInst, NULL);
+        hEdit    = CreateWindowA("EDIT", "", WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
+                                 40, 120, 300, 28, hwnd, (HMENU)(INT_PTR)ID_EDIT, hInst, NULL);
+        hSubmit  = CreateWindowA("BUTTON", "Submit", WS_CHILD | BS_DEFPUSHBUTTON,
+                                 350, 120, 90, 28, hwnd, (HMENU)(INT_PTR)ID_SUBMIT, hInst, NULL);
+        hRestart = CreateWindowA("BUTTON", "Restart", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+                                 190, 190, 100, 35, hwnd, (HMENU)(INT_PTR)ID_RESTART, hInst, NULL);
+ 
+        // Use the normal Windows font for all controls
+        HFONT font = (HFONT)GetStockObject(DEFAULT_GUI_FONT);
+        HWND controls[] = { hLabel, hYes, hNo, hEdit, hSubmit, hRestart };
+        for (HWND c : controls)
+            SendMessage(c, WM_SETFONT, (WPARAM)font, TRUE);
+ 
+        // Load the saved tree, or build the default one (corrupted-file recovery)
+        root = loadTreeFromFile(SAVE_FILE);
+        if (root == nullptr) {
+            root = buildDefaultTree();
+            saveTreeToFile(root, SAVE_FILE);
+        }
+ 
+        startGame();
+        return 0;
+    }
+
+// Program entry point
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow) {
+    const char CLASS_NAME[] = "AnimalGameWindow";
+ 
+    WNDCLASSA wc = {};
+    wc.lpfnWndProc   = WndProc;
+    wc.hInstance     = hInstance;
+    wc.lpszClassName = CLASS_NAME;
+    wc.hCursor       = LoadCursor(NULL, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    RegisterClassA(&wc);
+ 
+    HWND hwnd = CreateWindowA(CLASS_NAME, "20 Questions - Animal Game",
+                              WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+                              CW_USEDEFAULT, CW_USEDEFAULT, 500, 290,
+                              NULL, NULL, hInstance, NULL);
+    if (hwnd == NULL) return 0;
+ 
+    ShowWindow(hwnd, nCmdShow);
+    UpdateWindow(hwnd);
+ 
+    // Message loop (IsDialogMessage lets Enter press the Submit button)
+    MSG msg;
+    while (GetMessage(&msg, NULL, 0, 0)) {
+        if (!IsDialogMessage(hwnd, &msg)) {
+            TranslateMessage(&msg);
+            DispatchMessage(&msg);
+        }
+    }
+    return 0;
+}
